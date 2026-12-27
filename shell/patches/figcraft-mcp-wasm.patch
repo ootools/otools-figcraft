@@ -1,0 +1,160 @@
+diff --git a/crates/mcp/src/backend.rs b/crates/mcp/src/backend.rs
+index b43e5d6..d22a3a4 100644
+--- a/crates/mcp/src/backend.rs
++++ b/crates/mcp/src/backend.rs
+@@ -1,9 +1,13 @@
+ //! Where MCP tool calls end up: a control-channel method call, answered either by an in-process
+ //! engine session ([`crate::Headless`]) or by a running FigCraft app ([`Attached`]).
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ use std::io::{BufRead, BufReader, Read, Write};
++#[cfg(not(target_arch = "wasm32"))]
+ use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
+-use std::time::{Duration, Instant};
++use std::time::Duration;
++#[cfg(not(target_arch = "wasm32"))]
++use std::time::Instant;
+ 
+ use base64::Engine as _;
+ use serde_json::{Value, json};
+@@ -132,14 +136,17 @@ pub fn decode_data(v: &Value) -> Result<Vec<u8>, String> {
+ 
+ /// The longest reply line we read from the app (512 MiB). The app's window captures alone reach
+ /// 256 MiB as base64 (192 MiB PNGs); anything longer is refused without reading the rest.
++#[cfg(not(target_arch = "wasm32"))]
+ const MAX_REPLY: usize = 512 * 1024 * 1024;
+ 
+ /// Recalculate the time left before every socket operation, including partial reads and writes.
++#[cfg(not(target_arch = "wasm32"))]
+ struct ControlSocket {
+     stream: TcpStream,
+     deadline: Option<Instant>,
+ }
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ impl Read for ControlSocket {
+     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+         if let Some(deadline) = self.deadline {
+@@ -149,6 +156,7 @@ impl Read for ControlSocket {
+     }
+ }
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ impl Write for ControlSocket {
+     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+         if let Some(deadline) = self.deadline {
+@@ -166,6 +174,7 @@ impl Write for ControlSocket {
+ /// PORT` opened, where each request carries the app's control token ([`Attached::with_token`],
+ /// checked on a connection's first request), or the agents channel of the open window
+ /// ([`Attached::signed_in`]), where each connection signs in with the challenge handshake first.
++#[cfg(not(target_arch = "wasm32"))]
+ pub struct Attached {
+     addr: String,
+     /// `addr` resolved by the first connection; reconnects reuse it, so no lookup outlasts a deadline.
+@@ -184,6 +193,7 @@ pub struct Attached {
+     within: Option<Value>,
+ }
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ impl Attached {
+     /// Connect to `addr` (e.g. `127.0.0.1:7979`), failing fast when nothing is listening.
+     pub fn connect(addr: &str) -> std::io::Result<Self> {
+@@ -345,6 +355,7 @@ impl Attached {
+ }
+ 
+ /// The time left until `deadline`; an error once it passed (a socket refuses a zero timeout).
++#[cfg(not(target_arch = "wasm32"))]
+ fn left(deadline: Instant) -> std::io::Result<Duration> {
+     match deadline.checked_duration_since(Instant::now()) {
+         Some(left) if !left.is_zero() => Ok(left),
+@@ -352,6 +363,7 @@ fn left(deadline: Instant) -> std::io::Result<Duration> {
+     }
+ }
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ impl Backend for Attached {
+     fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+         self.call_with_outcome(method, params).map_err(CallFailure::message)
+@@ -377,6 +389,7 @@ impl Backend for Attached {
+     }
+ }
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ impl Attached {
+     /// One request, its answer waited for `wait` at most (the app asked to wait as long), else as
+     /// long as the connection does.
+@@ -454,6 +467,6 @@ impl Attached {
+     }
+ }
+ 
+-#[cfg(test)]
++#[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "backend_tests.rs"]
+ mod tests;
+diff --git a/crates/mcp/src/headless.rs b/crates/mcp/src/headless.rs
+index 9b87669..953f4fa 100644
+--- a/crates/mcp/src/headless.rs
++++ b/crates/mcp/src/headless.rs
+@@ -327,6 +327,7 @@ impl Backend for Headless {
+         "headless (in-process engine session; no window)".into()
+     }
+ 
++    #[cfg(not(target_arch = "wasm32"))]
+     fn agent_folders(&mut self) -> Result<Value, String> {
+         Ok(figcraft_engine::file_access::folders_answer(figcraft_engine::file_access::current().as_deref()))
+     }
+diff --git a/crates/mcp/src/lib.rs b/crates/mcp/src/lib.rs
+index 713a58e..39b8291 100644
+--- a/crates/mcp/src/lib.rs
++++ b/crates/mcp/src/lib.rs
+@@ -23,7 +23,9 @@ mod tools;
+ #[cfg(test)]
+ mod gradient_tests;
+ 
+-pub use backend::{Attached, Backend, CallFailure, decode_data, page_children};
++#[cfg(not(target_arch = "wasm32"))]
++pub use backend::Attached;
++pub use backend::{Backend, CallFailure, decode_data, page_children};
+ pub use headless::Headless;
+ pub use prompts::{PROMPTS, PromptArg, PromptDef};
+ pub use resources::{COMMAND_TEMPLATE, COMMANDS_URI, DOC_URI, DesignDocument, MARKDOWN_TEMPLATE, NODE_TEMPLATE, design_documents};
+diff --git a/crates/mcp/src/tools.rs b/crates/mcp/src/tools.rs
+index ef16c52..d54438f 100644
+--- a/crates/mcp/src/tools.rs
++++ b/crates/mcp/src/tools.rs
+@@ -121,6 +121,7 @@ pub const TOOL_NAMES: &[&str] = &[
+     "type_text",
+     "inspect_ui",
+     "wait_for_changes",
++    #[cfg(not(target_arch = "wasm32"))]
+     "agent_folders",
+ ];
+ 
+@@ -516,6 +517,7 @@ fn tools() -> Vec<Value> {
+             ),
+             true,
+         ),
++        #[cfg(not(target_arch = "wasm32"))]
+         tool(craft_control::agents::FOLDERS_TOOL, "Agent folders", craft_control::agents::FOLDERS_TOOL_DESCRIPTION, empty(), true),
+     ]
+ }
+@@ -843,6 +845,7 @@ pub fn call_tool(b: &mut dyn Backend, name: &str, args: &Value) -> ToolResult {
+         "type_text" => type_text(b, &a),
+         "inspect_ui" => b.call("ui.inspect", json!({})).map(|v| ToolResult::json(&v)),
+         "wait_for_changes" => wait_for_changes(b, &a),
++        #[cfg(not(target_arch = "wasm32"))]
+         "agent_folders" => b.agent_folders().map(|v| ToolResult::json(&v)),
+         other => Err(format!("unknown tool `{other}` (tools/list has: {})", TOOL_NAMES.join(", "))),
+     };
+@@ -1492,7 +1495,11 @@ fn save_file(b: &mut dyn Backend, a: &Map<String, Value>) -> Result<ToolResult,
+         None => json!({}),
+     };
+     // This save's own id, so its outcome can be asked for when the reply comes too late (#3926).
++    #[cfg(not(target_arch = "wasm32"))]
+     let ticket = craft_automation::security::generate_nonce().ok();
++    // The webview uses an in-process Backend: no socket timeout or late-reply polling.
++    #[cfg(target_arch = "wasm32")]
++    let ticket: Option<String> = None;
+     match b.call_with_outcome("engine.execute", json!({"command": "file.save", "params": params, "ticket": ticket})) {
+         Ok(v) => Ok(ToolResult::json(&v)),
+         Err(CallFailure::OutcomeUnknown(error)) => match ticket {
