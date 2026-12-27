@@ -67,6 +67,16 @@ mod web {
             Some(&mut *self)
         }
 
+        fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+            figcraft_ui_egui::windows::guard(&mut self.fig, ctx, |fig| fig.background_tick(ctx));
+            self.fig.close_path(ctx);
+        }
+
+        fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+            self.fig.before_input(ctx);
+            raw.events.extend(figcraft_ui_egui::windows::take_input(&mut self.fig, raw.viewport_id));
+        }
+
         fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
             let ctx = ui.ctx().clone();
             self.ctx = Some(ctx.clone());
@@ -144,6 +154,7 @@ mod web {
                                 .ok()
                                 .flatten()
                         });
+                        figcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
                         let mut session = Session::new();
                         // Live sessions：浏览器加入桌面端主持的会话。
                         let ctx = cc.egui_ctx.clone();

@@ -1,0 +1,2 @@
+# The pinned engine/src/cmd/file.rs uses CRLF in an otherwise LF patch.
+shell/patches/figcraft-hostio.patch -text

@@ -108,6 +108,7 @@ GL，避免宿主 WebView 里默认后端起不来。
 
 | 插件版本 | 上游标签 | 上游提交 | 打包日期 |
 | --- | --- | --- | --- |
+| 0.6.8 | main | `747f800944dd2abfc90a56e606694f5a2c32c27f` | 2026-12-27 |
 | 0.6.6 | v0.13.1+ | `0abbe44cd4a2450cb6d25c9368bc96a6ab88af19` | 2026-10-31 |
 | 0.6.5 | v0.11.2 | `d4a303d4708602a9df1738960852d18b185a616b` | 2026-10-27 |
 | 0.6.4 | v0.8.0 | `594dc8c6cf50a03b6d88abce877794f286f759b9` | 2026-10-24 |
@@ -148,7 +149,7 @@ pwsh -File scripts/deploy-to-otools.ps1
 最终产物（`plugin.json` + `logo.svg` + `dist/`）由 `deploy-to-otools.ps1`
 同步到 otools 主仓库的 `plugins/otools-figcraft/`。
 
-## 当前移植快照（2026-11-25）
+## 当前移植快照（2026-12-27）
 
-当前 `upstream.pin` 固定到 [`ef2a9eeefc7a`](https://github.com/storytold/figcraft/commit/ef2a9eeefc7af519fe7c26cc4c4b31d2284b09af)。
-本次同步包含上游自 `bbf7ad418f3e` 之后的更新；插件发布版本维持不变，发布时再记录发行版本。
+插件 0.6.8 使用上游 0.21.0（`upstream.pin`：[`747f800944dd`](https://github.com/storytold/figcraft/commit/747f800944dd2abfc90a56e606694f5a2c32c27f)）。
+适配后台刷新和多窗口输入，并保留宿主打开、保存与文件缓存逻辑。

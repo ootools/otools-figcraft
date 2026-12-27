@@ -1,10 +1,10 @@
 diff --git a/crates/engine/Cargo.toml b/crates/engine/Cargo.toml
-index 11fb7f2..9cc933e 100644
+index eaeade955b175aa9d751f3687dfc4ca95ce6048c..e39472566ca5ab82f1d7c1082a9753f45e772100 100644
 --- a/crates/engine/Cargo.toml
 +++ b/crates/engine/Cargo.toml
-@@ -39,6 +39,12 @@ web-time = "1.1.0"
- craft-font-store = { workspace = true, features = ["bundled-index"] }
- craft-font-catalog = { workspace = true }
+@@ -58,6 +58,12 @@ ureq = { workspace = true }
+ flate2 = { workspace = true }
+ tar = { workspace = true }
  
 +# OTools 插件外壳在 wasm 下把文件 I/O 接到宿主；只在 wasm 目标需要这些依赖。
 +[target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -13,26 +13,24 @@ index 11fb7f2..9cc933e 100644
 +wasm-bindgen-futures = "0.4"
 +
  [dev-dependencies]
- zip = { workspace = true }
- wat = { workspace = true }
+ # Short test videos (the video trigger and action tests).
+ figcraft-format = { workspace = true, features = ["test-support"] }
 diff --git a/crates/engine/src/cmd/file.rs b/crates/engine/src/cmd/file.rs
-index 0cfdd1f..bc09fbe 100644
+index d96e8b65a83fb1ce4d841e3f5f25f21848b5d54a..0b113cc91004f3153a80f228481525450be66f95 100644
 --- a/crates/engine/src/cmd/file.rs
 +++ b/crates/engine/src/cmd/file.rs
-@@ -45,6 +45,10 @@ pub use version::MAX_AUTOSAVES;
- pub(crate) use version::{add_version, keep_in_history, read_version, unique_id};
- use version::{autosave, restore_version, save_version, version_index, version_json, version_list};
- 
-+// OTools 插件外壳在 wasm 下把同步的 `read`/`write` 接到 `window.figcraftOtools`。
+@@ -19,6 +19,8 @@ mod export;
+ mod export_html;
+ pub(crate) mod import_ids;
+ mod load;
 +#[cfg(target_arch = "wasm32")]
 +pub mod host_io;
-+
- /// A new file of `kind` in a tab of its own.
- fn new_file(s: &mut Session, p: &Value, kind: FileKind) -> Result<Value> {
-     let name = string(p, "name").unwrap_or_else(|| if kind == FileKind::Board { "Untitled board" } else { "Untitled" }.into());
+ mod open;
+ mod save;
+ mod version;
 diff --git a/crates/engine/src/cmd/file/host_io.rs b/crates/engine/src/cmd/file/host_io.rs
 new file mode 100644
-index 0000000..0c93df5
+index 0000000000000000000000000000000000000000..0c93df5b44ef52a2743240c2055c3f2acfbbe2bd
 --- /dev/null
 +++ b/crates/engine/src/cmd/file/host_io.rs
 @@ -0,0 +1,46 @@
@@ -83,10 +81,10 @@ index 0000000..0c93df5
 +    });
 +}
 diff --git a/crates/engine/src/cmd/file/load.rs b/crates/engine/src/cmd/file/load.rs
-index 5033a05..81b6850 100644
+index 1ec657f0ceab0e5c41fd5db61ce650db8e445b62..422f35b8c3462106df998aa41c660c8bef238ee7 100644
 --- a/crates/engine/src/cmd/file/load.rs
 +++ b/crates/engine/src/cmd/file/load.rs
-@@ -26,6 +26,9 @@ pub(super) fn read(path: &str) -> Result<Vec<u8>> {
+@@ -28,6 +28,9 @@ pub(super) fn read(path: &str) -> Result<Vec<u8>> {
  
  #[cfg(target_arch = "wasm32")]
  pub(super) fn read(path: &str) -> Result<Vec<u8>> {
@@ -96,7 +94,7 @@ index 5033a05..81b6850 100644
      Err(EngineError::Other(format!("{path}: no file system in the browser")))
  }
  
-@@ -44,7 +47,8 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
+@@ -46,7 +49,8 @@ pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
  
  #[cfg(target_arch = "wasm32")]
  pub(crate) fn write(path: &str, _bytes: &[u8]) -> Result<()> {
